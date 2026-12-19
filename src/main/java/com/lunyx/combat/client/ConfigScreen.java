@@ -275,7 +275,7 @@ public class ConfigScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xCFA8FF);
         context.drawCenteredTextWithShadow(this.textRenderer,
-                Text.literal("§7RSHIFT menü | v1.0.7"), this.width / 2, 20, 0x888888);
+                Text.literal("§7RSHIFT menü | v1.0.8"), this.width / 2, 20, 0x888888);
     }
 
     private abstract static class FloatSlider extends SliderWidget {
