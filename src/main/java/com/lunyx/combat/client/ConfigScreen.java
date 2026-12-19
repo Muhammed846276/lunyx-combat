@@ -151,7 +151,7 @@ public class ConfigScreen extends Screen {
             addDrawableChild(ButtonWidget.builder(Text.literal("Sol tık: spear'a geç -> vur -> geri dön"), b -> {})
                     .dimensions(cx - w / 2, y, w, h).build()).active = false;
 
-        } else {
+        } else if (tab == 3) {
             addDrawableChild(ButtonWidget.builder(toggleLabel("Aim Assist", cfg.aimAssistEnabled), b -> {
                 cfg.aimAssistEnabled = !cfg.aimAssistEnabled;
                 b.setMessage(toggleLabel("Aim Assist", cfg.aimAssistEnabled));
@@ -275,7 +275,7 @@ public class ConfigScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xCFA8FF);
         context.drawCenteredTextWithShadow(this.textRenderer,
-                Text.literal("§7RSHIFT menü | v1.0.5"), this.width / 2, 20, 0x888888);
+                Text.literal("§7RSHIFT menü | v1.0.6"), this.width / 2, 20, 0x888888);
     }
 
     private abstract static class FloatSlider extends SliderWidget {
