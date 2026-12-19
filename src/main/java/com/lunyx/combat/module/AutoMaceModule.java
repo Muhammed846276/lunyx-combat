@@ -25,16 +25,17 @@ public class AutoMaceModule {
         if (client.player == null || client.interactionManager == null) return;
         ModConfig.Data cfg = ModConfig.get();
         if (!cfg.autoMaceEnabled) return;
-
-        // Only when falling enough
-        float fall = (float) client.player.fallDistance;
-        if (fall < cfg.maceMinFallBlocks) return;
+        if (client.currentScreen != null) return;
 
         // Must be targeting a living entity
         if (!(client.crosshairTarget instanceof EntityHitResult ehr)) return;
         Entity target = ehr.getEntity();
         if (!(target instanceof LivingEntity living)) return;
         if (!target.isAttackable() || !target.isAlive()) return;
+
+        // Only when falling enough (mace smash condition)
+        float fall = client.player.fallDistance;
+        if (fall < (float) cfg.maceMinFallBlocks) return;
 
         int maceSlot = InvUtil.findMace(client);
         if (maceSlot == -1) return;
@@ -48,11 +49,8 @@ public class AutoMaceModule {
                 if (savedSlot == -1) savedSlot = current;
                 if (axeSlot != current) {
                     InvUtil.selectSlot(client, axeSlot);
-                    swappedThisAttack = true;
-                } else {
-                    // already on axe; mark swapped so we know we own this sequence
-                    swappedThisAttack = true;
                 }
+                swappedThisAttack = true;
                 pendingMaceFollowUp = true;
                 followUpTargetId = target.getId();
                 followUpAtMs = System.currentTimeMillis() + Math.max(0, cfg.maceDelayMs);
@@ -67,10 +65,11 @@ public class AutoMaceModule {
             InvUtil.selectSlot(client, maceSlot);
             swappedThisAttack = true;
         }
+        // If already on mace, no swap/restore needed; vanilla attack proceeds with mace.
     }
 
     /**
-     * Called from mixin at TAIL of MinecraftClient.doAttack().
+     * Called from mixin at RETURN of MinecraftClient.doAttack().
      * Restores previous slot after the attack.
      */
     public void onAttackEnd(MinecraftClient client) {
@@ -83,10 +82,7 @@ public class AutoMaceModule {
             return;
         }
 
-        if (savedSlot >= 0 && savedSlot <= 8) {
-            InvUtil.selectSlot(client, savedSlot);
-        }
-        savedSlot = -1;
+        restoreSlot(client);
         swappedThisAttack = false;
     }
 
@@ -106,7 +102,7 @@ public class AutoMaceModule {
         Entity target = client.world != null ? client.world.getEntityById(followUpTargetId) : null;
         int maceSlot = InvUtil.findMace(client);
         if (maceSlot == -1 || target == null || !target.isAlive() || !(target instanceof LivingEntity)) {
-            restore(client);
+            restoreSlot(client);
             clearFollowUp();
             return;
         }
@@ -117,27 +113,33 @@ public class AutoMaceModule {
         client.player.swingHand(Hand.MAIN_HAND);
 
         // Restore to original slot
-        restore(client);
+        restoreSlot(client);
         clearFollowUp();
     }
 
-    private void restore(MinecraftClient client) {
+    private void restoreSlot(MinecraftClient client) {
         if (client.player != null && savedSlot >= 0 && savedSlot <= 8) {
-            InvUtil.selectSlot(client, savedSlot);
+            int cur = InvUtil.getSelectedSlot(client);
+            if (cur != savedSlot) {
+                InvUtil.selectSlot(client, savedSlot);
+            }
         }
         savedSlot = -1;
-        swappedThisAttack = false;
     }
 
     private void clearFollowUp() {
         pendingMaceFollowUp = false;
         followUpTargetId = -1;
         followUpAtMs = 0;
+        swappedThisAttack = false;
     }
 
     private void reset(MinecraftClient client) {
-        if (pendingMaceFollowUp) restore(client);
+        if (pendingMaceFollowUp) {
+            restoreSlot(client);
+        }
         clearFollowUp();
+        savedSlot = -1;
         swappedThisAttack = false;
     }
 
