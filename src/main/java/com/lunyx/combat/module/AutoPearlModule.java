@@ -10,22 +10,19 @@ public class AutoPearlModule {
     private boolean wasUsePressed = false;
     private int pendingWindSlot = -1;
     private int returnSlot = -1;
-    private long windAtMs = 0;
+    private int windDelayTicks = 0;
 
-    public void tick(MinecraftClient client) {
+    public void tickStart(MinecraftClient client) {
         if (client.player == null || client.interactionManager == null) return;
         ModConfig.Data cfg = ModConfig.get();
 
         // Handle pending wind-charge throw after pearl
         if (pendingWindSlot != -1) {
-            long now = System.currentTimeMillis();
-            if (now >= windAtMs) {
+            windDelayTicks--;
+            if (windDelayTicks <= 0) {
                 doWindThrow(client);
             }
-            return;
-        }
-
-        if (!cfg.autoPearlEnabled) {
+            // Don't process new pearl triggers while a wind throw is pending
             wasUsePressed = client.options.useKey.isPressed();
             return;
         }
@@ -34,22 +31,38 @@ public class AutoPearlModule {
         boolean justPressed = usePressed && !wasUsePressed;
         wasUsePressed = usePressed;
 
+        if (!cfg.autoPearlEnabled) return;
         if (!justPressed) return;
         if (client.currentScreen != null) return;
-
-        // Condition: looking up enough and holding ender pearl
-        float pitch = client.player.getPitch();
-        if (pitch > cfg.pearlPitchMin) return; // not looking up enough (up is negative)
         if (!client.player.getMainHandStack().isOf(Items.ENDER_PEARL)) return;
 
-        int windSlot = InvUtil.findWindCharge(client);
-        if (windSlot == -1) return; // no wind charge, let vanilla pearl throw happen
+        float pitch = client.player.getPitch();
+        boolean lookingUp = pitch <= cfg.pearlPitchMin;
 
-        // Schedule wind charge throw right after this tick (pearl throw happens this tick via vanilla use)
+        // Auto aim-up: snap view up before vanilla handles the use this tick
+        boolean aimedUp = false;
+        if (cfg.pearlAutoAimUp) {
+            client.player.setPitch(-Math.abs(cfg.pearlAimPitch));
+            aimedUp = true;
+        } else if (!lookingUp) {
+            // not looking up and auto-aim disabled -> do nothing special
+            return;
+        }
+
+        int windSlot = InvUtil.findWindCharge(client);
+        if (windSlot == -1) {
+            // No wind charge: still allow the (possibly aim-adjusted) pearl throw to proceed.
+            return;
+        }
+
+        // Schedule wind charge throw next tick (pearl throw happens this tick via vanilla use)
         pendingWindSlot = windSlot;
         returnSlot = InvUtil.getSelectedSlot(client);
-        // small delay so the pearl use packet goes first; keeps order stable
-        windAtMs = System.currentTimeMillis() + 50;
+        windDelayTicks = 1;
+    }
+
+    public void tickEnd(MinecraftClient client) {
+        // reserved (kept for symmetry / future use)
     }
 
     private void doWindThrow(MinecraftClient client) {

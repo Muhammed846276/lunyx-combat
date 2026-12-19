@@ -9,7 +9,7 @@ import net.minecraft.text.Text;
 
 public class ConfigScreen extends Screen {
     private final Screen parent;
-    private int tab = 0; // 0=Pearl, 1=Mace, 2=Spear
+    private int tab = 0; // 0=Pearl, 1=Mace, 2=Spear, 3=Aim
 
     public ConfigScreen(Screen parent) {
         super(Text.literal("Lunyx Combat"));
@@ -25,21 +25,21 @@ public class ConfigScreen extends Screen {
         this.clearChildren();
         ModConfig.Data cfg = ModConfig.get();
         int cx = this.width / 2;
-        int w = 220;
+        int w = 240;
         int h = 20;
         int gap = 24;
 
         // Tabs
-        int tabW = 72;
+        String[] names = {"Pearl", "Mace", "Spear", "Aim"};
+        int tabW = 58;
         int tabY = 30;
-        int total = tabW * 3 + 4;
+        int total = names.length * tabW + (names.length - 1) * 2;
         int startX = cx - total / 2;
-        addDrawableChild(ButtonWidget.builder(tabLabel("Pearl", 0), b -> switchTab(0))
-                .dimensions(startX, tabY, tabW, h).build());
-        addDrawableChild(ButtonWidget.builder(tabLabel("Mace", 1), b -> switchTab(1))
-                .dimensions(startX + tabW + 2, tabY, tabW, h).build());
-        addDrawableChild(ButtonWidget.builder(tabLabel("Spear", 2), b -> switchTab(2))
-                .dimensions(startX + (tabW + 2) * 2, tabY, tabW, h).build());
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            addDrawableChild(ButtonWidget.builder(tabLabel(names[i], idx), b -> switchTab(idx))
+                    .dimensions(startX + i * (tabW + 2), tabY, tabW, h).build());
+        }
 
         int y = tabY + 34;
 
@@ -51,13 +51,37 @@ public class ConfigScreen extends Screen {
             }).dimensions(cx - w / 2, y, w, h).build());
             y += gap;
 
+            addDrawableChild(ButtonWidget.builder(toggleLabel("Oto yukarı bak (sağ tık)", cfg.pearlAutoAimUp), b -> {
+                cfg.pearlAutoAimUp = !cfg.pearlAutoAimUp;
+                b.setMessage(toggleLabel("Oto yukarı bak (sağ tık)", cfg.pearlAutoAimUp));
+                ModConfig.save();
+            }).dimensions(cx - w / 2, y, w, h).build());
+            y += gap;
+
             addDrawableChild(new FloatSlider(cx - w / 2, y, w, h,
-                    Text.literal("Yukarı bakış açısı: " + (int) (-cfg.pearlPitchMin) + "°"),
+                    Text.literal("Atış açısı (yukarı): " + cfg.pearlAimPitch + "°"),
+                    (cfg.pearlAimPitch - 10f) / 80f) {
+                @Override
+                protected void updateMessage() {
+                    int angle = (int) (10 + this.value * 80);
+                    setMessage(Text.literal("Atış açısı (yukarı): " + angle + "°"));
+                }
+                @Override
+                protected void applyValue() {
+                    int angle = (int) (10 + this.value * 80);
+                    cfg.pearlAimPitch = angle;
+                    ModConfig.save();
+                }
+            });
+            y += gap;
+
+            addDrawableChild(new FloatSlider(cx - w / 2, y, w, h,
+                    Text.literal("Tetik bakış eşiği: " + (int) (-cfg.pearlPitchMin) + "°"),
                     (-cfg.pearlPitchMin - 10f) / 80f) {
                 @Override
                 protected void updateMessage() {
                     int angle = (int) (10 + this.value * 80);
-                    setMessage(Text.literal("Yukarı bakış açısı: " + angle + "°"));
+                    setMessage(Text.literal("Tetik bakış eşiği: " + angle + "°"));
                 }
                 @Override
                 protected void applyValue() {
@@ -66,10 +90,8 @@ public class ConfigScreen extends Screen {
                     ModConfig.save();
                 }
             });
-            y += gap;
-
-            y += 6;
-            addDrawableChild(ButtonWidget.builder(Text.literal("Bilgi: pearl atınca wind charge oto"), b -> {})
+            y += gap + 4;
+            addDrawableChild(ButtonWidget.builder(Text.literal("Pearl -> oto wind charge -> eski slot"), b -> {})
                     .dimensions(cx - w / 2, y, w, h).build()).active = false;
 
         } else if (tab == 1) {
@@ -118,7 +140,7 @@ public class ConfigScreen extends Screen {
                 }
             });
 
-        } else {
+        } else if (tab == 2) {
             addDrawableChild(ButtonWidget.builder(toggleLabel("Auto Spear (LMB)", cfg.autoSpearEnabled), b -> {
                 cfg.autoSpearEnabled = !cfg.autoSpearEnabled;
                 b.setMessage(toggleLabel("Auto Spear (LMB)", cfg.autoSpearEnabled));
@@ -126,11 +148,64 @@ public class ConfigScreen extends Screen {
             }).dimensions(cx - w / 2, y, w, h).build());
             y += gap;
 
-            addDrawableChild(ButtonWidget.builder(Text.literal("Sol tık: spear'a geç -> geri dön"), b -> {})
+            addDrawableChild(ButtonWidget.builder(Text.literal("Sol tık: spear'a geç -> vur -> geri dön"), b -> {})
                     .dimensions(cx - w / 2, y, w, h).build()).active = false;
+
+        } else {
+            addDrawableChild(ButtonWidget.builder(toggleLabel("Aim Assist", cfg.aimAssistEnabled), b -> {
+                cfg.aimAssistEnabled = !cfg.aimAssistEnabled;
+                b.setMessage(toggleLabel("Aim Assist", cfg.aimAssistEnabled));
+                ModConfig.save();
+            }).dimensions(cx - w / 2, y, w, h).build());
+            y += gap;
+
+            addDrawableChild(new FloatSlider(cx - w / 2, y, w, h,
+                    Text.literal("Menzil: " + String.format("%.1f", cfg.aimAssistRange) + " blok"),
+                    (cfg.aimAssistRange - 1f) / 11f) {
+                @Override
+                protected void updateMessage() {
+                    float v = 1f + (float) this.value * 11f;
+                    setMessage(Text.literal("Menzil: " + String.format("%.1f", v) + " blok"));
+                }
+                @Override
+                protected void applyValue() {
+                    cfg.aimAssistRange = 1f + (float) this.value * 11f;
+                    ModConfig.save();
+                }
+            });
+            y += gap;
+
+            addDrawableChild(new FloatSlider(cx - w / 2, y, w, h,
+                    Text.literal("Güç: " + Math.round(cfg.aimAssistStrength * 100) + "%"),
+                    (cfg.aimAssistStrength - 0.05f) / 0.95f) {
+                @Override
+                protected void updateMessage() {
+                    int v = Math.round((0.05f + (float) this.value * 0.95f) * 100);
+                    setMessage(Text.literal("Güç: " + v + "%"));
+                }
+                @Override
+                protected void applyValue() {
+                    cfg.aimAssistStrength = 0.05f + (float) this.value * 0.95f;
+                    ModConfig.save();
+                }
+            });
+            y += gap;
+
+            addDrawableChild(ButtonWidget.builder(toggleLabel("Sadece oyuncular", cfg.aimAssistPlayersOnly), b -> {
+                cfg.aimAssistPlayersOnly = !cfg.aimAssistPlayersOnly;
+                b.setMessage(toggleLabel("Sadece oyuncular", cfg.aimAssistPlayersOnly));
+                ModConfig.save();
+            }).dimensions(cx - w / 2, y, w, h).build());
+            y += gap;
+
+            addDrawableChild(ButtonWidget.builder(toggleLabel("Sadece saldırırken", cfg.aimAssistRequireClick), b -> {
+                cfg.aimAssistRequireClick = !cfg.aimAssistRequireClick;
+                b.setMessage(toggleLabel("Sadece saldırırken", cfg.aimAssistRequireClick));
+                ModConfig.save();
+            }).dimensions(cx - w / 2, y, w, h).build());
         }
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
+        addDrawableChild(ButtonWidget.builder(Text.literal("Kapat"), b -> close())
                 .dimensions(cx - 100, this.height - 28, 200, h).build());
     }
 
@@ -157,7 +232,9 @@ public class ConfigScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xCFA8FF);
+        context.drawCenteredTextWithShadow(this.textRenderer,
+                Text.literal("§7RSHIFT menü | v1.0.2"), this.width / 2, 20, 0x888888);
     }
 
     private abstract static class FloatSlider extends SliderWidget {

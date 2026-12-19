@@ -1,6 +1,7 @@
 package com.lunyx.combat.client;
 
 import com.lunyx.combat.config.ModConfig;
+import com.lunyx.combat.module.AimAssistModule;
 import com.lunyx.combat.module.AutoMaceModule;
 import com.lunyx.combat.module.AutoPearlModule;
 import com.lunyx.combat.module.AutoSpearModule;
@@ -21,6 +22,7 @@ public class LunyxCombatClient implements ClientModInitializer {
     public static final AutoPearlModule AUTO_PEARL = new AutoPearlModule();
     public static final AutoMaceModule AUTO_MACE = new AutoMaceModule();
     public static final AutoSpearModule AUTO_SPEAR = new AutoSpearModule();
+    public static final AimAssistModule AIM_ASSIST = new AimAssistModule();
 
     private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
 
@@ -28,6 +30,7 @@ public class LunyxCombatClient implements ClientModInitializer {
     private static KeyBinding togglePearlKey;
     private static KeyBinding toggleMaceKey;
     private static KeyBinding toggleSpearKey;
+    private static KeyBinding toggleAimKey;
 
     @Override
     public void onInitializeClient() {
@@ -57,6 +60,17 @@ public class LunyxCombatClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_UNKNOWN,
                 CATEGORY
         ));
+        toggleAimKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.lunyx-combat.toggle_aim",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_UNKNOWN,
+                CATEGORY
+        ));
+
+        // START: handle input before vanilla use/attack resolves this tick (important for auto-aim pearl)
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            AUTO_PEARL.tickStart(client);
+        });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openConfigKey.wasPressed()) {
@@ -79,10 +93,16 @@ public class LunyxCombatClient implements ClientModInitializer {
                 ModConfig.save();
                 notify(client, "AutoSpear", ModConfig.get().autoSpearEnabled);
             }
+            while (toggleAimKey.wasPressed()) {
+                ModConfig.get().aimAssistEnabled = !ModConfig.get().aimAssistEnabled;
+                ModConfig.save();
+                notify(client, "AimAssist", ModConfig.get().aimAssistEnabled);
+            }
 
-            AUTO_PEARL.tick(client);
+            AUTO_PEARL.tickEnd(client);
             AUTO_MACE.tick(client);
             AUTO_SPEAR.tick(client);
+            AIM_ASSIST.tick(client);
         });
 
         LOGGER.info("Lunyx Combat loaded.");

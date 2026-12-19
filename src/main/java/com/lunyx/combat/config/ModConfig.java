@@ -54,6 +54,12 @@ public class ModConfig {
         if (INSTANCE.maceDelayMs > 500) INSTANCE.maceDelayMs = 500;
         if (INSTANCE.pearlPitchMin < -90) INSTANCE.pearlPitchMin = -90;
         if (INSTANCE.pearlPitchMin > 0) INSTANCE.pearlPitchMin = 0;
+        if (INSTANCE.pearlAimPitch < 10) INSTANCE.pearlAimPitch = 10;
+        if (INSTANCE.pearlAimPitch > 90) INSTANCE.pearlAimPitch = 90;
+        if (INSTANCE.aimAssistRange < 1f) INSTANCE.aimAssistRange = 1f;
+        if (INSTANCE.aimAssistRange > 12f) INSTANCE.aimAssistRange = 12f;
+        if (INSTANCE.aimAssistStrength < 0.05f) INSTANCE.aimAssistStrength = 0.05f;
+        if (INSTANCE.aimAssistStrength > 1f) INSTANCE.aimAssistStrength = 1f;
     }
 
     public static class Data {
@@ -61,6 +67,9 @@ public class ModConfig {
         public boolean autoPearlEnabled = true;
         // Trigger when looking up: pitch <= this value (pitch is negative when looking up)
         public float pearlPitchMin = -60f;
+        // Auto aim-up on pearl right click
+        public boolean pearlAutoAimUp = true;
+        public int pearlAimPitch = 75; // degrees up (applied as -pearlAimPitch)
 
         // Auto Mace
         public boolean autoMaceEnabled = true;
@@ -70,5 +79,12 @@ public class ModConfig {
 
         // Auto Spear
         public boolean autoSpearEnabled = true;
+
+        // Aim Assist
+        public boolean aimAssistEnabled = false;
+        public float aimAssistRange = 4.5f; // blocks
+        public float aimAssistStrength = 0.35f; // 0.05-1.0 (1.0 = snap)
+        public boolean aimAssistPlayersOnly = true;
+        public boolean aimAssistRequireClick = false; // when true, only while attack key held
     }
 }
