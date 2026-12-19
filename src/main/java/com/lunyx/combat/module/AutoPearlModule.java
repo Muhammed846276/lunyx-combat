@@ -47,7 +47,7 @@ public class AutoPearlModule {
 
         // Schedule wind charge throw right after this tick (pearl throw happens this tick via vanilla use)
         pendingWindSlot = windSlot;
-        returnSlot = client.player.getInventory().selectedSlot;
+        returnSlot = InvUtil.getSelectedSlot(client);
         // small delay so the pearl use packet goes first; keeps order stable
         windAtMs = System.currentTimeMillis() + 50;
     }

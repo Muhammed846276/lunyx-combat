@@ -23,7 +23,7 @@ public class AutoSpearModule {
         int spearSlot = InvUtil.findSpear(client);
         if (spearSlot == -1) return;
 
-        int current = client.player.getInventory().selectedSlot;
+        int current = InvUtil.getSelectedSlot(client);
         if (current == spearSlot) return; // already holding spear
 
         returnSlot = current;

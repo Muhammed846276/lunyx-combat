@@ -39,7 +39,7 @@ public class AutoMaceModule {
         int maceSlot = InvUtil.findMace(client);
         if (maceSlot == -1) return;
 
-        int current = client.player.getInventory().selectedSlot;
+        int current = InvUtil.getSelectedSlot(client);
 
         // Stun slam: target blocking -> hit with axe first, schedule mace follow-up
         if (cfg.maceStunSlam && isBlocking(living)) {

@@ -49,4 +49,15 @@ public final class InvUtil {
                 || item == Items.IRON_AXE || item == Items.GOLDEN_AXE || item == Items.DIAMOND_AXE
                 || item == Items.NETHERITE_AXE;
     }
+
+    public static void selectSlot(MinecraftClient client, int slot) {
+        if (client.player == null) return;
+        if (slot < 0 || slot > 8) return;
+        client.player.getInventory().setSelectedSlot(slot);
+    }
+
+    public static int getSelectedSlot(MinecraftClient client) {
+        if (client.player == null) return 0;
+        return client.player.getInventory().getSelectedSlot();
+    }
 }

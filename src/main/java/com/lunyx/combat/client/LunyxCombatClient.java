@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +21,8 @@ public class LunyxCombatClient implements ClientModInitializer {
     public static final AutoPearlModule AUTO_PEARL = new AutoPearlModule();
     public static final AutoMaceModule AUTO_MACE = new AutoMaceModule();
     public static final AutoSpearModule AUTO_SPEAR = new AutoSpearModule();
+
+    private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
 
     private static KeyBinding openConfigKey;
     private static KeyBinding togglePearlKey;
@@ -34,25 +37,25 @@ public class LunyxCombatClient implements ClientModInitializer {
                 "key.lunyx-combat.open_config",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
-                "category.lunyx-combat"
+                CATEGORY
         ));
         togglePearlKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.lunyx-combat.toggle_pearl",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_UNKNOWN,
-                "category.lunyx-combat"
+                CATEGORY
         ));
         toggleMaceKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.lunyx-combat.toggle_mace",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_UNKNOWN,
-                "category.lunyx-combat"
+                CATEGORY
         ));
         toggleSpearKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.lunyx-combat.toggle_spear",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_UNKNOWN,
-                "category.lunyx-combat"
+                CATEGORY
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
