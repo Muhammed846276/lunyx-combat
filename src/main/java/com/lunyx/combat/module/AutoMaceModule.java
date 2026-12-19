@@ -27,7 +27,7 @@ public class AutoMaceModule {
         if (!cfg.autoMaceEnabled) return;
 
         // Only when falling enough
-        float fall = client.player.fallDistance;
+        float fall = (float) client.player.fallDistance;
         if (fall < cfg.maceMinFallBlocks) return;
 
         // Must be targeting a living entity

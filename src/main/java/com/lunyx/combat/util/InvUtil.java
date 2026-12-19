@@ -36,11 +36,11 @@ public final class InvUtil {
     }
 
     public static int findSpear(MinecraftClient client) {
-        // Name/translation fallback; avoids hard dependency on a specific tag constant.
+        // Name fallback; avoids hard dependency on a specific tag/translation mapping.
         return findHotbarSlot(client, s -> {
             String id = s.getItem().toString().toLowerCase();
-            String key = s.getTranslationKey().toLowerCase();
-            return id.contains("spear") || key.contains("spear");
+            String name = s.getName().getString().toLowerCase();
+            return id.contains("spear") || name.contains("spear");
         });
     }
 
