@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.lunyx.combat.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MinecraftClientMixin",
+    "MouseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

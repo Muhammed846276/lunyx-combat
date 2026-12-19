@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "lunyx-combat",
+  "version": "${version}",
+  "name": "Lunyx Combat",
+  "description": "Combat utilities for MC 1.21.11 (Fabric): auto pearl+wind, auto mace, auto spear.",
+  "authors": ["Lunyx"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.lunyx.combat.client.LunyxCombatClient"
+    ]
+  },
+  "mixins": [
+    "lunyx-combat.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
