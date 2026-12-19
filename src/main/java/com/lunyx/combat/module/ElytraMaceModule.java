@@ -47,7 +47,7 @@ public class ElytraMaceModule {
         boolean gliding = client.player.isGliding();
 
         // Aim toward target always while active (even if aim assist off)
-        aimAt(client, target.getPos().add(0, target.getHeight() * 0.5, 0));
+        aimAt(client, new Vec3d(target.getX(), target.getY(), target.getZ()).add(0, target.getHeight() * 0.5, 0));
 
         if (state == State.IDLE || state == State.DONE) {
             if (didHit && client.player.distanceTo(target) > 2.0f) {
@@ -75,7 +75,7 @@ public class ElytraMaceModule {
             // Use firework to boost toward/above target
             if (fireworkCooldown > 0) fireworkCooldown--;
             double dy = (client.player.getY() - target.getY());
-            double horizontal = horizontalDist(client.player.getPos(), target.getPos());
+            double horizontal = horizontalDist(new Vec3d(client.player.getX(), client.player.getY(), client.player.getZ()), new Vec3d(target.getX(), target.getY(), target.getZ()));
             boolean needBoost = horizontal > 4.0 || dy < 2.0;
             if (needBoost && fireworkCooldown <= 0) {
                 useFirework(client);
@@ -96,9 +96,9 @@ public class ElytraMaceModule {
 
         if (state == State.DROP) {
             // keep aiming at target
-            aimAt(client, target.getPos().add(0, target.getHeight() * 0.5, 0));
+            aimAt(client, new Vec3d(target.getX(), target.getY(), target.getZ()).add(0, target.getHeight() * 0.5, 0));
             double yDiff = client.player.getY() - target.getY();
-            double horizontal = horizontalDist(client.player.getPos(), target.getPos());
+            double horizontal = horizontalDist(new Vec3d(client.player.getX(), client.player.getY(), client.player.getZ()), new Vec3d(target.getX(), target.getY(), target.getZ()));
 
             // when 1-2 blocks above and close, equip armor + mace and hit
             if (!didHit && yDiff >= 1.0 && yDiff <= 3.5 && horizontal < 4.5) {
@@ -133,13 +133,13 @@ public class ElytraMaceModule {
 
     private PlayerEntity findTarget(MinecraftClient client, ModConfig.Data cfg) {
         double range = Math.max(5.0, cfg.elytraMaceRange);
-        Vec3d p = client.player.getPos();
+        Vec3d p = new Vec3d(client.player.getX(), client.player.getY(), client.player.getZ());
         Box box = client.player.getBoundingBox().expand(range);
         List<PlayerEntity> players = client.world.getEntitiesByClass(PlayerEntity.class, box,
                 pl -> pl != client.player && pl.isAlive() && pl.isAttackable() && !pl.isSpectator());
         return players.stream()
                 .filter(pl -> client.player.distanceTo(pl) <= range)
-                .min(Comparator.comparingDouble(pl -> pl.squaredDistanceTo(p)))
+                .min(Comparator.comparingDouble(pl -> pl.squaredDistanceTo(p.x, p.y, p.z)))
                 .orElse(null);
     }
 

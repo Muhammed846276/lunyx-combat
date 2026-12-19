@@ -120,13 +120,13 @@ public class AutoMaceModule {
             }
         }
         // Fallback: nearest living player within range (killaura-like trigger).
-        Vec3d p = client.player.getPos();
+        Vec3d p = new Vec3d(client.player.getX(), client.player.getY(), client.player.getZ());
         Box box = client.player.getBoundingBox().expand(range);
         List<PlayerEntity> players = client.world.getEntitiesByClass(PlayerEntity.class, box,
                 pl -> pl != client.player && pl.isAlive() && pl.isAttackable() && !pl.isSpectator());
         return players.stream()
                 .filter(pl -> client.player.distanceTo(pl) <= range)
-                .min(Comparator.comparingDouble(pl -> pl.squaredDistanceTo(p)))
+                .min(Comparator.comparingDouble(pl -> pl.squaredDistanceTo(p.x, p.y, p.z)))
                 .orElse(null);
     }
 
