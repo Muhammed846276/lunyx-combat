@@ -124,30 +124,20 @@ public class ElytraMaceModule {
             yDiff = client.player.getY() - target.getY();
             horizontal = horizontalDist(new Vec3d(client.player.getX(), client.player.getY(), client.player.getZ()), new Vec3d(target.getX(), target.getY(), target.getZ()));
 
-            // 2 blocks above target's head: equip armor and switch to mace, then hit
-            if (!didHit && yDiff <= 2.5 && yDiff >= 0.0 && horizontal < 3.5) {
+            // 2-4 blocks above target's head: equip armor and switch to mace, then hit
+            if (!didHit && yDiff <= 4.0 && yDiff >= -0.5 && horizontal < 4.5) {
                 equipBestChestplate(client);
                 selectMace(client);
-                // hit when close enough
-                if (horizontal < 3.0 && yDiff <= 3.0) {
+                // hit when close enough (leave mace selected so it's visible)
+                if (client.player.getAttackCooldownProgress(0.0f) >= 0.9f) {
                     doMaceHit(client, target);
-                    didHit = true;
+                } else {
+                    doMaceHit(client, target);
                 }
-                state = State.DONE;
-                stateSinceMs = System.currentTimeMillis();
-                restoreSlot(client);
-                return;
-            }
-
-            // If already very close / passed through
-            if (!didHit && horizontal < 2.5 && yDiff < 1.0 && yDiff > -1.0) {
-                equipBestChestplate(client);
-                selectMace(client);
-                doMaceHit(client, target);
                 didHit = true;
                 state = State.DONE;
                 stateSinceMs = System.currentTimeMillis();
-                restoreSlot(client);
+                // don't restore slot immediately - leave mace in hand
                 return;
             }
 

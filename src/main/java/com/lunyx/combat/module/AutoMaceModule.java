@@ -63,8 +63,8 @@ public class AutoMaceModule {
             return;
         }
 
-        // only 1 hit per target until it goes out of range / changes
-        if (lastHitTargetId == target.getId()) return;
+        // only 1 hit per target, but allow again after short cooldown
+        if (lastHitTargetId == target.getId() && (System.currentTimeMillis() - lastHitMs) < 800) return;
 
         // Respect attack cooldown.
         if (client.player.getAttackCooldownProgress(0.0f) < 1.0f) return;
