@@ -34,7 +34,7 @@ public class AutoMaceModule {
         if (!target.isAttackable() || !target.isAlive()) return;
 
         // Only when falling enough (mace smash condition)
-        float fall = client.player.fallDistance;
+        float fall = (float) client.player.fallDistance;
         if (fall < (float) cfg.maceMinFallBlocks) return;
 
         int maceSlot = InvUtil.findMace(client);
