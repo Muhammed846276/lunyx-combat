@@ -5,6 +5,7 @@ import com.lunyx.combat.module.AimAssistModule;
 import com.lunyx.combat.module.AutoMaceModule;
 import com.lunyx.combat.module.AutoPearlModule;
 import com.lunyx.combat.module.AutoSpearModule;
+import com.lunyx.combat.module.ElytraMaceModule;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -23,6 +24,7 @@ public class LunyxCombatClient implements ClientModInitializer {
     public static final AutoMaceModule AUTO_MACE = new AutoMaceModule();
     public static final AutoSpearModule AUTO_SPEAR = new AutoSpearModule();
     public static final AimAssistModule AIM_ASSIST = new AimAssistModule();
+    public static final ElytraMaceModule ELYTRA_MACE = new ElytraMaceModule();
 
     private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
 
@@ -103,6 +105,7 @@ public class LunyxCombatClient implements ClientModInitializer {
             AUTO_MACE.tick(client);
             AUTO_SPEAR.tick(client);
             AIM_ASSIST.tick(client);
+            ELYTRA_MACE.tick(client);
         });
 
         LOGGER.info("Lunyx Combat loaded.");

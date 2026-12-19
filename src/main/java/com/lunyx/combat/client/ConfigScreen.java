@@ -9,7 +9,7 @@ import net.minecraft.text.Text;
 
 public class ConfigScreen extends Screen {
     private final Screen parent;
-    private int tab = 0; // 0=Pearl, 1=Mace, 2=Spear, 3=Aim
+    private int tab = 0; // 0=Pearl, 1=Mace, 2=Spear, 3=Aim, 4=Elytra
 
     public ConfigScreen(Screen parent) {
         super(Text.literal("Lunyx Combat"));
@@ -30,8 +30,8 @@ public class ConfigScreen extends Screen {
         int gap = 24;
 
         // Tabs
-        String[] names = {"Pearl", "Mace", "Spear", "Aim"};
-        int tabW = 58;
+        String[] names = {"Pearl", "Mace", "Spear", "Aim", "Elytra"};
+        int tabW = 50;
         int tabY = 30;
         int total = names.length * tabW + (names.length - 1) * 2;
         int startX = cx - total / 2;
@@ -103,12 +103,12 @@ public class ConfigScreen extends Screen {
             y += gap;
 
             addDrawableChild(new FloatSlider(cx - w / 2, y, w, h,
-                    Text.literal("Min düşüş (blok): " + cfg.maceMinFallBlocks),
+                    Text.literal("Menzil (blok): " + cfg.maceMinFallBlocks),
                     cfg.maceMinFallBlocks / 20f) {
                 @Override
                 protected void updateMessage() {
                     int v = Math.round((float) (this.value * 20));
-                    setMessage(Text.literal("Min düşüş (blok): " + v));
+                    setMessage(Text.literal("Menzil (blok): " + v));
                 }
                 @Override
                 protected void applyValue() {
@@ -203,6 +203,47 @@ public class ConfigScreen extends Screen {
                 b.setMessage(toggleLabel("Sadece saldırırken", cfg.aimAssistRequireClick));
                 ModConfig.save();
             }).dimensions(cx - w / 2, y, w, h).build());
+        } else if (tab == 4) {
+            addDrawableChild(ButtonWidget.builder(toggleLabel("Elytra Mace", cfg.elytraMaceEnabled), b -> {
+                cfg.elytraMaceEnabled = !cfg.elytraMaceEnabled;
+                b.setMessage(toggleLabel("Elytra Mace", cfg.elytraMaceEnabled));
+                ModConfig.save();
+            }).dimensions(cx - w / 2, y, w, h).build());
+            y += gap;
+
+            addDrawableChild(new FloatSlider(cx - w / 2, y, w, h,
+                    Text.literal("Hedef menzil: " + cfg.elytraMaceRange + " blok"),
+                    (cfg.elytraMaceRange - 5f) / 115f) {
+                @Override
+                protected void updateMessage() {
+                    int v = Math.round(5f + (float) this.value * 115f);
+                    setMessage(Text.literal("Hedef menzil: " + v + " blok"));
+                }
+                @Override
+                protected void applyValue() {
+                    cfg.elytraMaceRange = Math.round(5f + (float) this.value * 115f);
+                    ModConfig.save();
+                }
+            });
+            y += gap;
+
+            addDrawableChild(new FloatSlider(cx - w / 2, y, w, h,
+                    Text.literal("Fişek aralığı: " + cfg.elytraMaceFireworkDelayTicks + " tick"),
+                    (cfg.elytraMaceFireworkDelayTicks - 2f) / 38f) {
+                @Override
+                protected void updateMessage() {
+                    int v = Math.round(2f + (float) this.value * 38f);
+                    setMessage(Text.literal("Fişek aralığı: " + v + " tick"));
+                }
+                @Override
+                protected void applyValue() {
+                    cfg.elytraMaceFireworkDelayTicks = Math.round(2f + (float) this.value * 38f);
+                    ModConfig.save();
+                }
+            });
+            y += gap + 4;
+            addDrawableChild(ButtonWidget.builder(Text.literal("Elytra ile hedefe gidip üstten mace vurur"), b -> {})
+                    .dimensions(cx - w / 2, y, w, h).build()).active = false;
         }
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Kapat"), b -> close())
@@ -234,7 +275,7 @@ public class ConfigScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xCFA8FF);
         context.drawCenteredTextWithShadow(this.textRenderer,
-                Text.literal("§7RSHIFT menü | v1.0.2"), this.width / 2, 20, 0x888888);
+                Text.literal("§7RSHIFT menü | v1.0.5"), this.width / 2, 20, 0x888888);
     }
 
     private abstract static class FloatSlider extends SliderWidget {

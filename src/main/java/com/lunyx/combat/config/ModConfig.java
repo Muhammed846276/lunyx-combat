@@ -60,6 +60,10 @@ public class ModConfig {
         if (INSTANCE.aimAssistRange > 12f) INSTANCE.aimAssistRange = 12f;
         if (INSTANCE.aimAssistStrength < 0.05f) INSTANCE.aimAssistStrength = 0.05f;
         if (INSTANCE.aimAssistStrength > 1f) INSTANCE.aimAssistStrength = 1f;
+        if (INSTANCE.elytraMaceRange < 5) INSTANCE.elytraMaceRange = 5;
+        if (INSTANCE.elytraMaceRange > 120) INSTANCE.elytraMaceRange = 120;
+        if (INSTANCE.elytraMaceFireworkDelayTicks < 2) INSTANCE.elytraMaceFireworkDelayTicks = 2;
+        if (INSTANCE.elytraMaceFireworkDelayTicks > 40) INSTANCE.elytraMaceFireworkDelayTicks = 40;
     }
 
     public static class Data {
@@ -73,9 +77,14 @@ public class ModConfig {
 
         // Auto Mace
         public boolean autoMaceEnabled = true;
-        public int maceMinFallBlocks = 3; // minimum fall distance before switching to mace
+        public int maceMinFallBlocks = 3; // range in blocks to trigger (distance to target)
         public boolean maceStunSlam = true; // if target is blocking, axe then mace
         public int maceDelayMs = 100; // delay between actions (0-500)
+
+        // Elytra Mace
+        public boolean elytraMaceEnabled = false;
+        public int elytraMaceRange = 30; // blocks to start chasing
+        public int elytraMaceFireworkDelayTicks = 10; // ticks between firework boosts
 
         // Auto Spear
         public boolean autoSpearEnabled = true;

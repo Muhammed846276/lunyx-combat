@@ -5,8 +5,14 @@ import com.lunyx.combat.util.InvUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.Comparator;
+import java.util.List;
 
 public class AutoMaceModule {
     private int savedSlot = -1;
@@ -18,23 +24,15 @@ public class AutoMaceModule {
     private long followUpAtMs = 0;
     private int lastStunAxeTargetId = -1;
 
-    /**
-     * Called from mixin at HEAD of MinecraftClient.doAttack().
-     * Kept for compatibility; main logic runs in tick().
-     */
-    public void onAttackStart(MinecraftClient client) {
-        // no-op: auto mace is handled in tick()
-    }
+    // single-hit guard
+    private int lastHitTargetId = -1;
+    private long lastHitMs = 0;
 
-    /**
-     * Called from mixin at RETURN of MinecraftClient.doAttack().
-     */
-    public void onAttackEnd(MinecraftClient client) {
-        // no-op: auto mace is handled in tick()
-    }
+    public void onAttackStart(MinecraftClient client) { }
+    public void onAttackEnd(MinecraftClient client) { }
 
     public void tick(MinecraftClient client) {
-        if (client.player == null || client.interactionManager == null) return;
+        if (client.player == null || client.interactionManager == null || client.world == null) return;
         ModConfig.Data cfg = ModConfig.get();
         if (!cfg.autoMaceEnabled) {
             reset(client);
@@ -42,46 +40,33 @@ public class AutoMaceModule {
         }
         if (client.currentScreen != null) return;
 
-        // Complete pending stun-slam: after delay, hit with mace.
+        // Complete pending stun-slam: after delay, hit with mace once.
         if (pendingMaceFollowUp) {
             if (System.currentTimeMillis() < followUpAtMs) return;
-            Entity target = client.world != null ? client.world.getEntityById(followUpTargetId) : null;
+            Entity target = client.world.getEntityById(followUpTargetId);
             int maceSlot = InvUtil.findMace(client);
             if (maceSlot != -1 && target instanceof LivingEntity living && living.isAlive() && living.isAttackable()) {
                 InvUtil.selectSlot(client, maceSlot);
-                client.interactionManager.attackEntity(client.player, target);
-                client.player.swingHand(Hand.MAIN_HAND);
+                attack(client, living);
             }
             restoreSlot(client);
             clearFollowUp();
             return;
         }
 
-        float fall = (float) client.player.fallDistance;
-        if (fall < (float) cfg.maceMinFallBlocks) {
-            // below threshold: restore if we swapped for some reason
+        LivingEntity target = findTarget(client, cfg);
+        if (target == null) {
             if (swapped) restoreSlot(client);
             lastStunAxeTargetId = -1;
+            // allow re-hit when target leaves range / disappears
+            lastHitTargetId = -1;
             return;
         }
 
-        if (!(client.crosshairTarget instanceof EntityHitResult ehr)) {
-            if (swapped) restoreSlot(client);
-            lastStunAxeTargetId = -1;
-            return;
-        }
-        Entity target = ehr.getEntity();
-        if (!(target instanceof LivingEntity living) || !target.isAttackable() || !target.isAlive()) {
-            if (swapped) restoreSlot(client);
-            lastStunAxeTargetId = -1;
-            return;
-        }
-        // if target changed or stopped blocking, allow stun-slam again
-        if (lastStunAxeTargetId != -1 && (lastStunAxeTargetId != living.getId() || !isBlocking(living))) {
-            lastStunAxeTargetId = -1;
-        }
+        // only 1 hit per target until it goes out of range / changes
+        if (lastHitTargetId == target.getId()) return;
 
-        // Respect attack cooldown so we don't spam every tick.
+        // Respect attack cooldown.
         if (client.player.getAttackCooldownProgress(0.0f) < 1.0f) return;
 
         int maceSlot = InvUtil.findMace(client);
@@ -93,33 +78,61 @@ public class AutoMaceModule {
         int current = InvUtil.getSelectedSlot(client);
 
         // Stun slam: blocking target -> axe hit first, then schedule mace hit.
-        if (cfg.maceStunSlam && isBlocking(living) && lastStunAxeTargetId != living.getId()) {
+        if (cfg.maceStunSlam && isBlocking(target)) {
             int axeSlot = InvUtil.findAxe(client);
             if (axeSlot != -1) {
                 if (savedSlot == -1) savedSlot = current;
                 InvUtil.selectSlot(client, axeSlot);
                 swapped = true;
-                client.interactionManager.attackEntity(client.player, target);
-                client.player.swingHand(Hand.MAIN_HAND);
-                lastStunAxeTargetId = living.getId();
+                attack(client, target);
+                lastStunAxeTargetId = target.getId();
                 pendingMaceFollowUp = true;
                 followUpTargetId = target.getId();
                 followUpAtMs = System.currentTimeMillis() + Math.max(0, cfg.maceDelayMs);
-                // If delay is 0, we'll do the follow-up on the next tick.
+                // mark as hit so we don't repeat; follow-up will land the mace
+                lastHitTargetId = target.getId();
+                lastHitMs = System.currentTimeMillis();
                 return;
             }
-            // no axe -> fall through to normal mace
         }
 
-        // Normal mace: swap, hit, restore.
+        // Normal mace: swap, hit once, restore.
         if (savedSlot == -1) savedSlot = current;
         if (current != maceSlot) {
             InvUtil.selectSlot(client, maceSlot);
         }
         swapped = true;
+        attack(client, target);
+        lastHitTargetId = target.getId();
+        lastHitMs = System.currentTimeMillis();
+        restoreSlot(client);
+    }
+
+    private LivingEntity findTarget(MinecraftClient client, ModConfig.Data cfg) {
+        // "range" in blocks - use maceMinFallBlocks as the configured range value.
+        double range = Math.max(1.0, (double) cfg.maceMinFallBlocks);
+        // Prefer crosshair target if it's a valid living entity in range.
+        if (client.crosshairTarget instanceof EntityHitResult ehr) {
+            Entity e = ehr.getEntity();
+            if (e instanceof LivingEntity living && living.isAlive() && living.isAttackable()
+                    && e != client.player && client.player.distanceTo(e) <= range) {
+                return living;
+            }
+        }
+        // Fallback: nearest living player within range (killaura-like trigger).
+        Vec3d p = client.player.getPos();
+        Box box = client.player.getBoundingBox().expand(range);
+        List<PlayerEntity> players = client.world.getEntitiesByClass(PlayerEntity.class, box,
+                pl -> pl != client.player && pl.isAlive() && pl.isAttackable() && !pl.isSpectator());
+        return players.stream()
+                .filter(pl -> client.player.distanceTo(pl) <= range)
+                .min(Comparator.comparingDouble(pl -> pl.squaredDistanceTo(p)))
+                .orElse(null);
+    }
+
+    private void attack(MinecraftClient client, LivingEntity target) {
         client.interactionManager.attackEntity(client.player, target);
         client.player.swingHand(Hand.MAIN_HAND);
-        restoreSlot(client);
     }
 
     private void restoreSlot(MinecraftClient client) {
@@ -143,13 +156,10 @@ public class AutoMaceModule {
         restoreSlot(client);
         clearFollowUp();
         lastStunAxeTargetId = -1;
+        lastHitTargetId = -1;
     }
 
     private boolean isBlocking(LivingEntity living) {
-        try {
-            return living.isBlocking();
-        } catch (Throwable t) {
-            return false;
-        }
+        try { return living.isBlocking(); } catch (Throwable t) { return false; }
     }
 }
